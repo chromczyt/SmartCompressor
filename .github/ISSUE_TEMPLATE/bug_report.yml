@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report a crash, encoding error, or GPU compatibility issue (AMD / NVIDIA / Intel)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Filling in your GPU and codec details helps us fix hardware-specific bugs much faster.
+  - type: dropdown
+    id: gpu-vendor
+    attributes:
+      label: GPU Vendor
+      options:
+        - AMD Radeon (AMF)
+        - NVIDIA GeForce (NVENC)
+        - Intel Arc / iGPU (QSV)
+        - CPU only (x265)
+    validations:
+      required: true
+  - type: input
+    id: gpu-model
+    attributes:
+      label: GPU Model & Windows Version
+      placeholder: "e.g. RTX 4070 / RX 9070 XT / Intel Arc A770 — Windows 11 24H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: codec
+    attributes:
+      label: Selected Codec / Operation
+      options:
+        - AV1 (GPU)
+        - HEVC (GPU)
+        - H.264 (GPU)
+        - CPU (x265)
+        - Data / Folder (.tar.zst / .zst)
+        - Decompression (Extract .tar.zst / .zst)
+        - FFmpeg Auto-Installer
+        - UI / Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SmartCompressor Version
+      placeholder: "e.g. v1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and include the exact error banner or console output if shown.
+      placeholder: "Describe what went wrong..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce & Input File Info
+      description: File extension, resolution/FPS (for videos), and settings used (e.g. parallel streams, destination folder).
+      placeholder: "1. Dragged a 1440p60 .mkv file...\n2. Clicked Start Compression..."
