@@ -1,0 +1,17 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Temporary / partial compression files
+*.part
+*.part.mp4
+*.tar.zst
+*.zst
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

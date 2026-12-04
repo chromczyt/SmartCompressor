@@ -1,0 +1,61 @@
+{
+  "productName": "SmartCompressor",
+  "version": "1.0.0",
+  "identifier": "com.smartcompressor.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SmartCompressor",
+        "width": 960,
+        "height": 900,
+        "resizable": false,
+        "maximizable": false,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "SmartCompressor",
+    "shortDescription": "GPU-accelerated video & Zstd data compressor",
+    "longDescription": "Fast desktop compressor built with Rust + Tauri v2 featuring automatic GPU detection (AMD AMF, NVIDIA NVENC, Intel QSV), Zstd multithreaded archiving, and live Steam-style telemetry. Requires FFmpeg for video compression (auto-installable inside the app).",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Czech",
+          "Slovak",
+          "German",
+          "Polish",
+          "French",
+          "Spanish",
+          "Italian",
+          "Dutch",
+          "Portuguese",
+          "Ukrainian",
+          "Hungarian"
+        ],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

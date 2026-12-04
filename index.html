@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartCompressor</title>
+  </head>
+  <body>
+    <!-- Sticky Top Control Layer -->
+    <header class="sticky-header">
+      <div class="sticky-header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <h1>SmartCompressor</h1>
+            <div class="header-pills">
+              <span class="header-pill hw-pill" id="hw-status">Detekuji GPU…</span>
+              <span class="header-pill" id="queue-summary">0 čeká • 0 B</span>
+              <button type="button" id="update-pill" class="header-pill update-pill hidden"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="start-btn" class="btn btn-primary btn-header" disabled>
+            <svg class="btn-icon-play" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            <span id="start-btn-label" data-i18n="startBtn">Spustit kompresi</span>
+          </button>
+          <button type="button" id="cancel-btn" class="btn btn-danger btn-header hidden">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="5" y="5" rx="2" />
+            </svg>
+            <span data-i18n="cancelBtn">Zrušit</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <!-- FFmpeg Missing / Auto-Install Banner -->
+      <section id="ffmpeg-banner" class="ffmpeg-banner hidden" role="alert">
+        <div class="ffmpeg-banner-info">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <div>
+            <strong data-i18n="ffmpegBannerTitle">FFmpeg není nalezen</strong>
+            <p id="ffmpeg-banner-text" data-i18n="ffmpegBannerDesc">Pro GPU kompresi videí je potřeba FFmpeg. Kliknutím se automaticky stáhne a nainstaluje (~90 MB, bez nutnosti práv správce).</p>
+          </div>
+        </div>
+        <button type="button" id="install-ffmpeg-btn" class="btn btn-warning btn-sm" data-i18n="installFfmpegBtn">
+          Automaticky doinstalovat FFmpeg
+        </button>
+      </section>
+
+      <!-- Toast / Status Banner -->
+      <div id="status-banner" class="status-banner hidden" role="status"></div>
+
+      <main class="main-content">
+        <!-- 1. Import Drop Zone -->
+        <section id="drop-zone" class="card drop-zone" aria-label="Zóna pro přetažení souborů">
+          <div class="drop-row">
+            <div class="drop-left">
+              <div class="drop-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+              </div>
+              <div class="drop-copy">
+                <h2 class="drop-title" data-i18n="dropTitle">Přetáhněte soubory nebo složky sem</h2>
+                <p class="drop-hint" data-i18n="dropHint">Videa, dokumenty i celé adresáře — položky můžete přidávat i za běhu komprese</p>
+              </div>
+            </div>
+            <div class="drop-actions">
+              <button type="button" id="browse-files-btn" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                </svg>
+                <span data-i18n="browseFiles">Soubory</span>
+              </button>
+              <button type="button" id="browse-folders-btn" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                </svg>
+                <span data-i18n="browseFolders">Složky</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Queue Card (Active/Pending + Completed Done Section) -->
+        <section class="card queue-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h3 data-i18n="queueTitle">Fronta ke kompresi</h3>
+              <span id="queue-count-badge" class="count-badge">0</span>
+            </div>
+            <div class="queue-header-actions">
+              <button type="button" id="clear-done-btn" class="btn-ghost hidden" data-i18n="clearDone">Vyčistit hotové</button>
+              <button type="button" id="clear-queue-btn" class="btn-ghost hidden" data-i18n="clearAll">Vyčistit vše</button>
+            </div>
+          </div>
+          <div id="file-list" class="file-list">
+            <div class="empty-queue">
+              <span>Zatím nejsou vybrány žádné soubory ani složky.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 2027 Unified Steam-Style 2-Minute Graph + Time & Raw Data -->
+        <section id="progress-container" class="card progress-card" aria-live="polite">
+          <div class="steam-unified-layout">
+            <!-- Left: Single Unified 2-Minute Graph (Speed bars + Savings line + Hover Tooltip) -->
+            <div class="unified-chart-box">
+              <div class="steam-metrics-bar">
+                <div class="steam-metric-chip">
+                  <span class="legend-swatch swatch-blue"></span>
+                  <div class="chip-copy">
+                    <span class="telemetry-label" data-i18n="speedLabel">Rychlost (10s)</span>
+                    <span id="speed" class="chip-value accent-blue">0.0 MB/s</span>
+                  </div>
+                </div>
+                <div class="steam-metric-chip">
+                  <span class="legend-swatch swatch-peak"></span>
+                  <div class="chip-copy">
+                    <span class="telemetry-label" data-i18n="peakLabel">Špička</span>
+                    <span id="peak-speed" class="chip-value">0.0 MB/s</span>
+                  </div>
+                </div>
+                <div class="steam-metric-chip">
+                  <span class="legend-swatch swatch-green"></span>
+                  <div class="chip-copy">
+                    <span class="telemetry-label" data-i18n="savingsLabel">Ušetřené místo</span>
+                    <span id="savings" class="chip-value accent-green">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="chart-wrap" class="unified-canvas-wrap">
+                <canvas id="unified-chart" class="telemetry-canvas"></canvas>
+                <div id="chart-tooltip" class="chart-tooltip hidden"></div>
+              </div>
+            </div>
+
+            <!-- Right: Time, Progress & Raw Data Panel -->
+            <div class="raw-data-panel">
+              <div class="raw-top-row">
+                <div class="progress-title-row">
+                  <span id="progress-dot" class="status-dot idle"></span>
+                  <span id="progress-state-label" class="state-label">Připraveno</span>
+                </div>
+                <span id="prog-text" class="progress-percent">0.0%</span>
+              </div>
+
+              <div class="progress-track">
+                <div id="progress-bar" class="progress-fill"></div>
+              </div>
+
+              <div class="raw-stats-list">
+                <div class="raw-stat-row">
+                  <span class="telemetry-label" data-i18n="etaLabel">Zbývající čas (ETA)</span>
+                  <span id="eta" class="raw-value-lg">--:--</span>
+                </div>
+                <div class="raw-stat-row">
+                  <span class="telemetry-label" data-i18n="elapsedLabel">Uplynulý čas</span>
+                  <span id="elapsed" class="raw-value">0s</span>
+                </div>
+                <div class="raw-stat-row">
+                  <span class="telemetry-label" data-i18n="rawDataLabel">Raw data</span>
+                  <span id="processed-data" class="raw-value">0 B / 0 B</span>
+                </div>
+                <div class="raw-stat-row">
+                  <span class="telemetry-label" data-i18n="savedVolumeLabel">Ušetřený objem</span>
+                  <span id="saved-bytes" class="raw-value accent-green">+0 B</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p id="current-file" class="current-file">Přidej soubory nebo složky a klikni na Spustit kompresi v horní liště.</p>
+        </section>
+
+        <!-- 4. Settings Card (Placed cleanly at the bottom) -->
+        <section class="card settings-card">
+          <div class="card-header">
+            <h3 data-i18n="settingsTitle">Nastavení komprese</h3>
+            <div class="lang-inline">
+              <label for="lang-select" class="lang-inline-label" data-i18n="languageLabel">Jazyk</label>
+              <select id="lang-select" class="control control-compact"></select>
+            </div>
+          </div>
+
+          <div class="settings-grid-3">
+            <div class="field">
+              <label for="video-codec" data-i18n="videoCodecLabel">Video kodek</label>
+              <select id="video-codec" class="control">
+                <option value="av1_amf" selected>Detekuji dostupné GPU kodéry…</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-with-tip">
+                <label for="video-quality" data-i18n="videoQualityLabel">Kvalita videa</label>
+                <span class="info-tip" tabindex="0" aria-label="Info">
+                  i
+                  <span id="video-quality-tooltip" class="info-popover" role="tooltip"></span>
+                </span>
+              </div>
+              <select id="video-quality" class="control">
+                <option value="22" data-i18n="qualityHigh">Vysoká (CQP 22)</option>
+                <option value="26" selected data-i18n="qualityBalanced">Vyvážená (CQP 26)</option>
+                <option value="30" data-i18n="qualityCompact">Úsporná (CQP 30)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="gpu-concurrency" data-i18n="gpuConcurrencyLabel">Paralelní GPU videa</label>
+              <select id="gpu-concurrency" class="control">
+                <option value="0" data-i18n="concurrencyAuto">Auto (Dynamicky 2–4)</option>
+                <option value="2" selected data-i18n="concurrency2">2 videa najednou (Doporučeno)</option>
+                <option value="3" data-i18n="concurrency3">3 videa najednou</option>
+                <option value="4" data-i18n="concurrency4">4 videa najednou</option>
+                <option value="1" data-i18n="concurrency1">1 video (Sekvenčně)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-grid settings-grid-data">
+            <div class="field">
+              <label for="data-level" data-i18n="dataLevelLabel">Úroveň datové komprese (.zst)</label>
+              <select id="data-level" class="control">
+                <option value="3" data-i18n="levelFast">Rychlá (-3)</option>
+                <option value="10" selected data-i18n="levelBalanced">Vyvážená (-10)</option>
+                <option value="19" data-i18n="levelUltra">Ultra (-19)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="cpu-threads" data-i18n="cpuThreadsLabel">Počet vláken CPU</label>
+                <span id="threads-val" class="value-pill">4 vlákna</span>
+              </div>
+              <div class="slider-wrap">
+                <input type="range" id="cpu-threads" min="1" max="32" value="4" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field target-dir-field">
+            <label for="target-dir">
+              <span data-i18n="targetDirLabel">Cílová složka</span>
+              <span class="label-muted" data-i18n="targetDirMuted">(ponechte prázdné pro uložení vedle originálu)</span>
+            </label>
+            <div class="input-with-btn">
+              <input type="text" id="target-dir" class="control" placeholder="Např. D:\Archiv\Komprimované" />
+              <button type="button" id="browse-target-btn" class="btn btn-secondary btn-sm" data-i18n="browseTargetBtn">Vybrat složku</button>
+            </div>
+          </div>
+
+          <div class="toggles-grid">
+            <label class="toggle-row" for="pack-archive">
+              <span class="toggle-text">
+                <span class="toggle-title" data-i18n="togglePackTitle">Zabalit videa do archivu (.tar.zst)</span>
+                <span class="toggle-desc" data-i18n="togglePackDesc">Na konci spojit vše do jednoho souboru</span>
+              </span>
+              <input type="checkbox" id="pack-archive" class="toggle-input" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row" for="auto-cancel">
+              <span class="toggle-text">
+                <span class="toggle-title" data-i18n="toggleAutoCancelTitle">Chytré zrušení (&lt; 5 %)</span>
+                <span class="toggle-desc" data-i18n="toggleAutoCancelDesc">Zahodit výstup, pokud je úspora malá</span>
+              </span>
+              <input type="checkbox" id="auto-cancel" class="toggle-input" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row" for="bg-priority">
+              <span class="toggle-text">
+                <span class="toggle-title" data-i18n="toggleBgTitle">Priorita na pozadí</span>
+                <span class="toggle-desc" data-i18n="toggleBgDesc">Živé přepnutí Below Normal (i za běhu)</span>
+              </span>
+              <input type="checkbox" id="bg-priority" class="toggle-input" />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row" for="delete-orig">
+              <span class="toggle-text">
+                <span class="toggle-title" data-i18n="toggleDeleteTitle">Smazat originál</span>
+                <span class="toggle-desc" data-i18n="toggleDeleteDesc">Odstranit zdroj po úspěšné kompresi</span>
+              </span>
+              <input type="checkbox" id="delete-orig" class="toggle-input" />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
