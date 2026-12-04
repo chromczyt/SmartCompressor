@@ -1,6 +1,6 @@
 [package]
 name = "smartcompressor"
-version = "1.0.0"
+version = "1.0.1"
 description = "GPU-accelerated video & Zstd data compressor"
 authors = ["SmartCompressor Contributors"]
 edition = "2021"
@@ -22,8 +22,18 @@ zstd = { version = "0.13", features = ["zstdmt"] }
 tar = "0.4"
 infer = "0.15"
 
+[features]
+default = []
+ffmpeg-sim = []
+
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+[profile.simulation]
+inherits = "release"
+opt-level = 2
+lto = false
+strip = false

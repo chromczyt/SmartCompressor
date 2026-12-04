@@ -415,6 +415,11 @@ async fn install_ffmpeg(app: AppHandle) -> Result<SystemCapabilities, String> {
 }
 
 #[tauri::command]
+async fn uninstall_ffmpeg() -> Result<SystemCapabilities, String> {
+    system::uninstall_ffmpeg_local().await
+}
+
+#[tauri::command]
 fn check_disk_space(target_path: String) -> Option<u64> {
     system::get_free_disk_space(Path::new(&target_path))
 }
@@ -1221,6 +1226,7 @@ pub fn run() {
             set_bg_priority,
             detect_system_capabilities,
             install_ffmpeg,
+            uninstall_ffmpeg,
             check_disk_space,
             reveal_in_explorer,
             check_for_updates,

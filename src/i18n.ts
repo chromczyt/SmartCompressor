@@ -48,6 +48,17 @@ export interface Translations {
   installFfmpegPreparing: string;
   installFfmpegSuccess: (hw: string) => string;
   installFfmpegFailed: (err: string) => string;
+  ffmpegDetailsShow: string;
+  ffmpegDetailsHide: string;
+  ffmpegStageDownloadStart: string;
+  ffmpegStageDownloading: (pct: string) => string;
+  ffmpegStageExtracting: string;
+  ffmpegStageProbing: string;
+  ffmpegStageDone: string;
+  uninstallFfmpegTitle: string;
+  uninstallFfmpegMsg: string;
+  uninstallFfmpegSuccess: string;
+  uninstallFfmpegFailed: (err: string) => string;
   dropTitle: string;
   dropHint: string;
   browseFiles: string;
@@ -185,6 +196,18 @@ const en: Translations = {
   installFfmpegPreparing: "Preparing FFmpeg Essentials download…",
   installFfmpegSuccess: (hw) => `FFmpeg installed! Detected: ${hw}.`,
   installFfmpegFailed: (err) => `FFmpeg installation failed: ${err}`,
+  ffmpegDetailsShow: "Details",
+  ffmpegDetailsHide: "Hide details",
+  ffmpegStageDownloadStart: "Connecting to FFmpeg mirror…",
+  ffmpegStageDownloading: (pct) => `Downloading FFmpeg Essentials (${pct}%)…`,
+  ffmpegStageExtracting: "Extracting ffmpeg.exe & ffprobe.exe…",
+  ffmpegStageProbing: "Detecting hardware GPU encoders…",
+  ffmpegStageDone: "FFmpeg installed and ready!",
+  uninstallFfmpegTitle: "Uninstall FFmpeg",
+  uninstallFfmpegMsg:
+    "Do you want to uninstall FFmpeg? After uninstalling, you will see the option to reinstall it with one click.",
+  uninstallFfmpegSuccess: "FFmpeg uninstalled. You can reinstall it anytime from the banner above.",
+  uninstallFfmpegFailed: (err) => `Failed to uninstall FFmpeg: ${err}`,
   dropTitle: "Drag & drop files or folders here",
   dropHint: "Videos, documents, or entire directories — you can keep adding items while running",
   browseFiles: "Files",
@@ -329,6 +352,18 @@ const cs: Translations = {
   installFfmpegPreparing: "Připravuji stažení FFmpeg Essentials…",
   installFfmpegSuccess: (hw) => `FFmpeg nainstalován! Detekováno: ${hw}.`,
   installFfmpegFailed: (err) => `Instalace FFmpeg selhala: ${err}`,
+  ffmpegDetailsShow: "Detaily",
+  ffmpegDetailsHide: "Skrýt detaily",
+  ffmpegStageDownloadStart: "Připojuji se ke stahování FFmpeg…",
+  ffmpegStageDownloading: (pct) => `Stahuji FFmpeg Essentials (${pct} %)…`,
+  ffmpegStageExtracting: "Rozbaluji ffmpeg.exe a ffprobe.exe…",
+  ffmpegStageProbing: "Testuji dostupné GPU kodéry…",
+  ffmpegStageDone: "FFmpeg nainstalován a připraven!",
+  uninstallFfmpegTitle: "Odinstalovat FFmpeg",
+  uninstallFfmpegMsg:
+    "Chceš odinstalovat FFmpeg? Po odinstalování se zobrazí možnost ho kdykoli znovu jedním kliknutím doinstalovat.",
+  uninstallFfmpegSuccess: "FFmpeg byl odinstalován. Můžeš ho kdykoli znovu doinstalovat tlačítkem nahoře.",
+  uninstallFfmpegFailed: (err) => `Odinstalace FFmpeg selhala: ${err}`,
   dropTitle: "Přetáhněte soubory nebo složky sem",
   dropHint: "Videa, dokumenty i celé adresáře — položky můžete přidávat i za běhu komprese",
   browseFiles: "Soubory",
@@ -476,6 +511,18 @@ const sk: Translations = {
   installFfmpegPreparing: "Pripravujem stiahnutie FFmpeg Essentials…",
   installFfmpegSuccess: (hw) => `FFmpeg nainštalovaný! Detegované: ${hw}.`,
   installFfmpegFailed: (err) => `Inštalácia FFmpeg zlyhala: ${err}`,
+  ffmpegDetailsShow: "Detaily",
+  ffmpegDetailsHide: "Skryť detaily",
+  ffmpegStageDownloadStart: "Pripájam sa na stiahnutie FFmpeg…",
+  ffmpegStageDownloading: (pct) => `Sťahujem FFmpeg Essentials (${pct} %)…`,
+  ffmpegStageExtracting: "Rozbaľujem ffmpeg.exe a ffprobe.exe…",
+  ffmpegStageProbing: "Testujem dostupné GPU kodéry…",
+  ffmpegStageDone: "FFmpeg nainštalovaný a pripravený!",
+  uninstallFfmpegTitle: "Odinštalovať FFmpeg",
+  uninstallFfmpegMsg:
+    "Chceš odinštalovať FFmpeg? Po odinštalovaní sa zobrazí možnosť kedykoľvek ho jedným kliknutím znova doinštalovať.",
+  uninstallFfmpegSuccess: "FFmpeg bol odinštalovaný. Môžeš ho kedykoľvek znova doinštalovať tlačidlom hore.",
+  uninstallFfmpegFailed: (err) => `Odinštalovanie FFmpeg zlyhalo: ${err}`,
   dropTitle: "Pretiahnite súbory alebo priečinky sem",
   dropHint: "Videá, dokumenty aj celé priečinky — položky môžete pridávať aj počas behu",
   browseFiles: "Súbory",

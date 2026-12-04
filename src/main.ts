@@ -63,6 +63,12 @@ interface SystemCapabilities {
   recommended_codec: string;
 }
 
+interface FfmpegInstallProgress {
+  percent: number;
+  stage: string;
+  detail: string | null;
+}
+
 interface ProgressPayload {
   percent: number;
   eta: string;
@@ -97,6 +103,7 @@ interface ChartSample {
 let queueItems: QueueItem[] = [];
 let nextQueueId = 1;
 let isCompressing = false;
+let isInstallingFfmpeg = false;
 let cancelRequested = false;
 let bannerTimeout: number | null = null;
 let lastCapabilities: SystemCapabilities | null = null;
@@ -112,11 +119,18 @@ const clearQueueBtn = document.getElementById("clear-queue-btn") as HTMLButtonEl
 const clearDoneBtn = document.getElementById("clear-done-btn") as HTMLButtonElement;
 const fileList = document.getElementById("file-list") as HTMLElement;
 const queueSummary = document.getElementById("queue-summary") as HTMLElement;
-const hwStatusEl = document.getElementById("hw-status") as HTMLElement;
+const hwStatusEl = document.getElementById("hw-status") as HTMLButtonElement;
 const updatePill = document.getElementById("update-pill") as HTMLButtonElement;
 const ffmpegBanner = document.getElementById("ffmpeg-banner") as HTMLElement;
 const ffmpegBannerText = document.getElementById("ffmpeg-banner-text") as HTMLElement;
 const installFfmpegBtn = document.getElementById("install-ffmpeg-btn") as HTMLButtonElement;
+const ffmpegProgressArea = document.getElementById("ffmpeg-progress-area") as HTMLElement;
+const ffmpegStageText = document.getElementById("ffmpeg-stage-text") as HTMLElement;
+const ffmpegPercentText = document.getElementById("ffmpeg-percent-text") as HTMLElement;
+const ffmpegProgressBar = document.getElementById("ffmpeg-progress-bar") as HTMLElement;
+const ffmpegDetailsToggle = document.getElementById("ffmpeg-details-toggle") as HTMLButtonElement;
+const ffmpegDetailsLabel = document.getElementById("ffmpeg-details-label") as HTMLElement;
+const ffmpegDetailsLog = document.getElementById("ffmpeg-details-log") as HTMLElement;
 const videoCodecSelect = document.getElementById("video-codec") as HTMLSelectElement;
 const videoQualitySelect = document.getElementById("video-quality") as HTMLSelectElement;
 const videoQualityTooltip = document.getElementById("video-quality-tooltip") as HTMLElement;
@@ -233,6 +247,7 @@ function populateLanguageDropdown() {
 }
 
 let lastRawStatusLine = "";
+let lastFfmpegStage = "";
 
 function translateBackendStatus(raw: string): string {
   const tr = t();
@@ -341,6 +356,11 @@ function applyLanguageToDom() {
   if (latestUpdateInfo?.update_available) {
     updatePill.textContent = tr.updateAvailablePill(latestUpdateInfo.latest_version);
     updatePill.classList.remove("hidden");
+  }
+
+  updateFfmpegDetailsToggleLabel();
+  if (lastFfmpegStage) {
+    ffmpegStageText.textContent = formatFfmpegStage(lastFfmpegStage);
   }
 
   populateLanguageDropdown();
@@ -1315,10 +1335,49 @@ startBtn.addEventListener("click", async () => {
   void runQueueLoop();
 });
 
+function formatFfmpegStage(stage: string): string {
+  const tr = t();
+  if (stage === "download_start") return tr.ffmpegStageDownloadStart;
+  if (stage.startsWith("download:")) {
+    const pct = stage.slice("download:".length);
+    return tr.ffmpegStageDownloading(pct);
+  }
+  if (stage === "extracting") return tr.ffmpegStageExtracting;
+  if (stage === "probing") return tr.ffmpegStageProbing;
+  if (stage === "done") return tr.ffmpegStageDone;
+  return stage;
+}
+
+function updateFfmpegDetailsToggleLabel() {
+  const tr = t();
+  const expanded = !ffmpegDetailsLog.classList.contains("hidden");
+  ffmpegDetailsToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  ffmpegDetailsLabel.textContent = expanded ? tr.ffmpegDetailsHide : tr.ffmpegDetailsShow;
+}
+
+ffmpegDetailsToggle.addEventListener("click", () => {
+  ffmpegDetailsLog.classList.toggle("hidden");
+  updateFfmpegDetailsToggleLabel();
+  if (!ffmpegDetailsLog.classList.contains("hidden")) {
+    ffmpegDetailsLog.scrollTop = ffmpegDetailsLog.scrollHeight;
+  }
+});
+
+function appendFfmpegLogLine(line: string) {
+  const stamp = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  ffmpegDetailsLog.textContent += (ffmpegDetailsLog.textContent ? "\n" : "") + `[${stamp}] ${line}`;
+  ffmpegDetailsLog.scrollTop = ffmpegDetailsLog.scrollHeight;
+}
+
 function applySystemCapabilities(caps: SystemCapabilities) {
+  const isFirstDetection = lastCapabilities === null;
   lastCapabilities = caps;
   const tr = t();
-  const prevValue = savedPreferredCodec || videoCodecSelect.value;
+  const prevValue = savedPreferredCodec || (isFirstDetection ? "" : videoCodecSelect.value);
   savedPreferredCodec = null;
   const isOnlyCpu = caps.gpu_vendor === "CPU";
 
@@ -1327,7 +1386,7 @@ function applySystemCapabilities(caps: SystemCapabilities) {
     const opt = document.createElement("option");
     opt.value = enc.id;
     opt.textContent = translateEncoderLabel(enc, isOnlyCpu);
-    if (enc.id === prevValue || (!prevValue && enc.id === caps.recommended_codec)) {
+    if ((prevValue && enc.id === prevValue) || (!prevValue && enc.id === caps.recommended_codec)) {
       opt.selected = true;
     }
     videoCodecSelect.appendChild(opt);
@@ -1339,6 +1398,7 @@ function applySystemCapabilities(caps: SystemCapabilities) {
 
   if (caps.ffmpeg_available) {
     ffmpegBanner.classList.add("hidden");
+    ffmpegProgressArea.classList.add("hidden");
     const gpuLabel = caps.gpu_vendor === "CPU" ? tr.gpuCpuOnly : `${caps.gpu_vendor} GPU`;
     hwStatusEl.textContent = `${gpuLabel} • FFmpeg OK`;
     hwStatusEl.className = "header-pill hw-pill ok";
@@ -1355,11 +1415,20 @@ function applySystemCapabilities(caps: SystemCapabilities) {
 
 async function initSystemCapabilities() {
   try {
-    await listen<string>("ffmpeg-install-status", (event) => {
-      ffmpegBannerText.textContent = event.payload;
+    await listen<FfmpegInstallProgress>("ffmpeg-install-progress", (event) => {
+      const { percent, stage, detail } = event.payload;
+      lastFfmpegStage = stage;
+      ffmpegProgressArea.classList.remove("hidden");
+      const clamped = Math.max(0, Math.min(100, percent));
+      ffmpegProgressBar.style.width = `${clamped.toFixed(1)}%`;
+      ffmpegPercentText.textContent = `${Math.round(clamped)}%`;
+      ffmpegStageText.textContent = formatFfmpegStage(stage);
+      if (detail) {
+        appendFfmpegLogLine(detail);
+      }
     });
   } catch (err) {
-    console.error("[SmartCompressor] Failed to register ffmpeg-install-status listener:", err);
+    console.error("[SmartCompressor] Failed to register ffmpeg-install-progress listener:", err);
   }
 
   try {
@@ -1373,13 +1442,25 @@ async function initSystemCapabilities() {
 }
 
 installFfmpegBtn.addEventListener("click", async () => {
+  if (isInstallingFfmpeg) return;
+  isInstallingFfmpeg = true;
   const tr = t();
   installFfmpegBtn.disabled = true;
   installFfmpegBtn.textContent = tr.installingFfmpegBtn;
-  ffmpegBannerText.textContent = tr.installFfmpegPreparing;
+  ffmpegBannerText.textContent = tr.ffmpegBannerDesc;
+  ffmpegDetailsLog.textContent = "";
+  lastFfmpegStage = "download_start";
+  ffmpegProgressArea.classList.remove("hidden");
+  ffmpegProgressBar.style.width = "2%";
+  ffmpegPercentText.textContent = "0%";
+  ffmpegStageText.textContent = tr.installFfmpegPreparing;
+  appendFfmpegLogLine(tr.installFfmpegPreparing);
 
   try {
     const caps = await invoke<SystemCapabilities>("install_ffmpeg");
+    // Ensure first-time install picks the freshly detected best discrete GPU codec
+    lastCapabilities = null;
+    savedPreferredCodec = null;
     applySystemCapabilities(caps);
     const hwText =
       caps.gpu_vendor === "CPU" ? "CPU (x265)" : `${caps.gpu_vendor} GPU (${caps.recommended_codec})`;
@@ -1387,10 +1468,40 @@ installFfmpegBtn.addEventListener("click", async () => {
   } catch (err) {
     console.error("[SmartCompressor] install_ffmpeg failed:", err);
     ffmpegBannerText.textContent = `${err}`;
+    appendFfmpegLogLine(`ERROR: ${err}`);
     showBanner(t().installFfmpegFailed(String(err)), "error", 8000);
   } finally {
+    isInstallingFfmpeg = false;
     installFfmpegBtn.disabled = false;
     installFfmpegBtn.textContent = t().installFfmpegBtn;
+  }
+});
+
+// Hidden FFmpeg management action on the top GPU/FFmpeg status pill
+hwStatusEl.addEventListener("click", async () => {
+  if (!lastCapabilities?.ffmpeg_available || isCompressing || isInstallingFfmpeg) return;
+  const tr = t();
+  const confirmed = await ask(tr.uninstallFfmpegMsg, {
+    title: tr.uninstallFfmpegTitle,
+    kind: "warning",
+  });
+  if (!confirmed) return;
+
+  try {
+    const caps = await invoke<SystemCapabilities>("uninstall_ffmpeg");
+    lastCapabilities = null;
+    savedPreferredCodec = null;
+    lastFfmpegStage = "";
+    ffmpegProgressArea.classList.add("hidden");
+    ffmpegDetailsLog.textContent = "";
+    ffmpegDetailsLog.classList.add("hidden");
+    updateFfmpegDetailsToggleLabel();
+    ffmpegBannerText.textContent = t().ffmpegBannerDesc;
+    applySystemCapabilities(caps);
+    showBanner(t().uninstallFfmpegSuccess, "info", 5000);
+  } catch (err) {
+    console.error("[SmartCompressor] uninstall_ffmpeg failed:", err);
+    showBanner(t().uninstallFfmpegFailed(String(err)), "error", 7000);
   }
 });
 

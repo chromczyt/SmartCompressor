@@ -20,7 +20,7 @@
           <div class="brand-copy">
             <h1>SmartCompressor</h1>
             <div class="header-pills">
-              <span class="header-pill hw-pill" id="hw-status">Detekuji GPU…</span>
+              <button type="button" class="header-pill hw-pill" id="hw-status">Detekuji GPU…</button>
               <span class="header-pill" id="queue-summary">0 čeká • 0 B</span>
               <button type="button" id="update-pill" class="header-pill update-pill hidden"></button>
             </div>
@@ -47,20 +47,39 @@
     <div class="app-shell">
       <!-- FFmpeg Missing / Auto-Install Banner -->
       <section id="ffmpeg-banner" class="ffmpeg-banner hidden" role="alert">
-        <div class="ffmpeg-banner-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-            <path d="M12 9v4" />
-            <path d="M12 17h.01" />
-          </svg>
-          <div>
-            <strong data-i18n="ffmpegBannerTitle">FFmpeg není nalezen</strong>
-            <p id="ffmpeg-banner-text" data-i18n="ffmpegBannerDesc">Pro GPU kompresi videí je potřeba FFmpeg. Kliknutím se automaticky stáhne a nainstaluje (~90 MB, bez nutnosti práv správce).</p>
+        <div class="ffmpeg-banner-top">
+          <div class="ffmpeg-banner-info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
+            <div>
+              <strong data-i18n="ffmpegBannerTitle">FFmpeg není nalezen</strong>
+              <p id="ffmpeg-banner-text" data-i18n="ffmpegBannerDesc">Pro GPU kompresi videí je potřeba FFmpeg. Kliknutím se automaticky stáhne a nainstaluje (~90 MB, bez nutnosti práv správce).</p>
+            </div>
           </div>
+          <button type="button" id="install-ffmpeg-btn" class="btn btn-warning btn-sm" data-i18n="installFfmpegBtn">
+            Automaticky doinstalovat FFmpeg
+          </button>
         </div>
-        <button type="button" id="install-ffmpeg-btn" class="btn btn-warning btn-sm" data-i18n="installFfmpegBtn">
-          Automaticky doinstalovat FFmpeg
-        </button>
+
+        <div id="ffmpeg-progress-area" class="ffmpeg-progress-area hidden">
+          <div class="ffmpeg-progress-row">
+            <span id="ffmpeg-stage-text" class="ffmpeg-stage-text"></span>
+            <div class="ffmpeg-progress-right">
+              <span id="ffmpeg-percent-text" class="ffmpeg-percent-text">0%</span>
+              <button type="button" id="ffmpeg-details-toggle" class="ffmpeg-details-btn" aria-expanded="false">
+                <span id="ffmpeg-details-label" data-i18n="ffmpegDetailsShow">Detaily</span>
+                <span id="ffmpeg-details-chevron" class="ffmpeg-chevron">▾</span>
+              </button>
+            </div>
+          </div>
+          <div class="ffmpeg-progress-track">
+            <div id="ffmpeg-progress-bar" class="ffmpeg-progress-fill"></div>
+          </div>
+          <pre id="ffmpeg-details-log" class="ffmpeg-details-log hidden"></pre>
+        </div>
       </section>
 
       <!-- Toast / Status Banner -->
@@ -207,7 +226,7 @@
             <div class="field">
               <label for="video-codec" data-i18n="videoCodecLabel">Video kodek</label>
               <select id="video-codec" class="control">
-                <option value="av1_amf" selected>Detekuji dostupné GPU kodéry…</option>
+                <option value="" selected>Detekuji dostupné GPU kodéry…</option>
               </select>
             </div>
 
@@ -285,7 +304,7 @@
                 <span class="toggle-title" data-i18n="toggleAutoCancelTitle">Chytré zrušení (&lt; 5 %)</span>
                 <span class="toggle-desc" data-i18n="toggleAutoCancelDesc">Zahodit výstup, pokud je úspora malá</span>
               </span>
-              <input type="checkbox" id="auto-cancel" class="toggle-input" checked />
+              <input type="checkbox" id="auto-cancel" class="toggle-input" />
               <span class="toggle-switch" aria-hidden="true"></span>
             </label>
 
